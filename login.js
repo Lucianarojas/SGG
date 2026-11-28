@@ -1,30 +1,22 @@
 document.addEventListener("DOMContentLoaded", () => {
-    // Inicializar usuarios por defecto
-    if (!localStorage.getItem('usuarios_sgg')) {
-        const defaultUsers = [
-            { email: "usuario1@gmail.com", password: "Usuario.1", name: "Usuario 1" },
-            { email: "usuario2@gmail.com", password: "Usuario.2", name: "Usuario 2" }
-        ];
-        localStorage.setItem('usuarios_sgg', JSON.stringify(defaultUsers));
+   
+    // --- Persistencia de tema ---
+    const htmlElement = document.documentElement;
+    const themeToggle = document.getElementById("themeToggle");
+    const savedTheme = localStorage.getItem("sgg_theme") || "light";
+    htmlElement.setAttribute("data-theme", savedTheme);
+    document.body.classList.add(savedTheme === "dark" ? "dark-mode" : "light-mode");
+
+    if (themeToggle) {
+        themeToggle.addEventListener("click", () => {
+            const current = htmlElement.getAttribute("data-theme");
+            const next = current === "dark" ? "light" : "dark";
+            htmlElement.setAttribute("data-theme", next);
+            document.body.classList.toggle("dark-mode", next === "dark");
+            document.body.classList.toggle("light-mode", next === "light");
+            localStorage.setItem("sgg_theme", next);
+        });
     }
-
-// --- Persistencia de tema ---
-const htmlElement = document.documentElement;
-const themeToggle = document.getElementById("themeToggle");
-const savedTheme = localStorage.getItem("sgg_theme") || "light";
-htmlElement.setAttribute("data-theme", savedTheme);
-document.body.classList.add(savedTheme === "dark" ? "dark-mode" : "light-mode");
-
-if (themeToggle) {
-  themeToggle.addEventListener("click", () => {
-    const current = htmlElement.getAttribute("data-theme");
-    const next = current === "dark" ? "light" : "dark";
-    htmlElement.setAttribute("data-theme", next);
-    document.body.classList.toggle("dark-mode", next === "dark");
-    document.body.classList.toggle("light-mode", next === "light");
-    localStorage.setItem("sgg_theme", next);
-  });
-}
 
     // Ver/Ocultar contraseña
     document.querySelectorAll(".field__eye").forEach(btn => {
@@ -49,40 +41,50 @@ if (themeToggle) {
         globalMsg.className = "modal__msg " + type;
     }
 
-    if (formLogin) {
-        formLogin.addEventListener("submit", (e) => {
-            e.preventDefault();
-            const email = document.getElementById("loginEmail").value.trim().toLowerCase();
-            const password = document.getElementById("loginPass").value;
+   if (formLogin) {
+  formLogin.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+    const password = document.getElementById("loginPass").value;
 
-            const users = JSON.parse(localStorage.getItem('usuarios_sgg')) || [];
-            const user = users.find(u => u.email.toLowerCase() === email);
+    btnLogin.disabled = true;
+    btnLogin.textContent = "Sincronizando...";
 
-            if (!user || user.password !== password) {
-                intentosFallidos++;
-                if (intentosFallidos >= 3) {
-                    showAlert("Demasiados intentos. Sistema bloqueado por 30 segundos.", "error");
-                    btnLogin.disabled = true;
-                    setTimeout(() => {
-                        intentosFallidos = 0;
-                        btnLogin.disabled = false;
-                        globalMsg.style.display = "none";
-                    }, 30000);
-                } else {
-                    showAlert(`Credenciales incorrectas. Intento ${intentosFallidos}/3`, "error");
-                }
-                return;
-            }
-
-            // Éxito en login
-            intentosFallidos = 0;
-            globalMsg.style.display = "none";
-
-            // Guardar sesión del usuario actual
-            localStorage.setItem("usuarioActual", JSON.stringify(user));
-
-            // Redirigir al dashboard
-            window.location.href = "dashboard.html";
-        });
+    if (typeof descargarBaseDesdeNube === "function") {
+      await descargarBaseDesdeNube(email);
     }
+    await initDatabase();
+
+    const user = obtenerUsuarioPorEmail(email);
+
+    if (!user || user.password !== password) {
+      btnLogin.disabled = false;
+      btnLogin.textContent = "Iniciar sesión";
+      intentosFallidos++;
+      if (intentosFallidos >= 3) {
+        showAlert("Demasiados intentos. Sistema bloqueado por 30 segundos.", "error");
+        btnLogin.disabled = true;
+        setTimeout(() => {
+          intentosFallidos = 0;
+          btnLogin.disabled = false;
+          btnLogin.textContent = "Iniciar sesión";
+          globalMsg.style.display = "none";
+        }, 30000);
+      } else {
+        showAlert(`Credenciales incorrectas. Intento ${intentosFallidos}/3`, "error");
+      }
+      return;
+    }
+
+    // Éxito en login
+    intentosFallidos = 0;
+    globalMsg.style.display = "none";
+    localStorage.setItem("usuarioActual", JSON.stringify({
+      email: user.email,
+      name: user.name
+    }));
+
+    window.location.href = "dashboard.html";
+  });
+}
 });

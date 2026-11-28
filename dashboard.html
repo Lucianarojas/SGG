@@ -27,6 +27,7 @@
       <button data-target="panelForm" class="btn-cta">Ingresar gasto</button>
       <button data-target="panelHistorial" class="btn-cta">Ver gastos</button>
       <button data-target="panelTotal" class="btn-cta">Consultar gastos</button>
+      <button data-target="reportes" class="btn-cta">Reportes</button>
     </nav>
 
     <!-- Panel Total -->
@@ -36,6 +37,22 @@
         <p id="totalGastado">$0</p>
       </div>
     </section>
+
+    <section id="reportes" class="panel--off">
+
+    <h2>Reportes</h2>
+
+    <div style="max-width:600px;margin:auto;">
+        <canvas id="graficoCategorias"></canvas>
+    </div>
+
+    <br>
+
+    <div style="max-width:600px;margin:auto;">
+        <canvas id="graficoBalance"></canvas>
+    </div>
+
+</section>
 
     <!-- Formulario Nuevo Gasto -->
     <section id="panelForm"> 
@@ -60,9 +77,33 @@
           </select>
         </div>
         <div class="field">
+    <label for="tipoMovimiento" class="field__label">
+        Tipo de Movimiento
+    </label>
+
+    <select id="tipoMovimiento"
+            class="field__input"
+            required>
+        <option value="">Seleccione...</option>
+        <option value="ingreso">Ingreso</option>
+        <option value="egreso">Egreso</option>
+    </select>
+    </div>
+        <div class="field">
           <label for="gastoDescripcion" class="field__label">Descripción</label>
           <input type="text" id="gastoDescripcion" class="field__input" required>
         </div>
+        <div class="field">
+    <label for="comprobante" class="field__label">
+        Comprobante (opcional)
+    </label>
+
+    <input
+        type="file"
+        id="comprobante"
+        class="field__input"
+        accept="image/*">
+</div>
         <button type="submit" class="btn-cta">Guardar Gasto</button>
       </form>
     </section>
@@ -72,7 +113,7 @@
       <table id="tablaGastos" class="card">
         <thead>
           <tr>
-            <th>Fecha</th><th>Categoría</th><th>Monto</th><th>Descripción</th><th>Acciones</th>
+            <th>Fecha</th><th>Categoría</th><th>Tipo</th><th>Monto</th><th>Descripción</th><th>Acciones</th>
           </tr>
         </thead>
         <tbody></tbody>
@@ -89,8 +130,14 @@
       <input type="number" id="editMonto" required>
       <label>Fecha</label>
       <input type="date" id="editFecha" required>
-      <label>Categoría</label>
-      <input type="text" id="editCategoria" required>
+      <label for="editCategoria">Categoría</label>
+      <select id="editCategoria" class="field__input" required>
+        <option value="">Seleccione...</option>
+        <option value="Alimentación">Alimentación</option>
+        <option value="Transporte">Transporte</option>
+        <option value="Servicios">Servicios</option>
+        <option value="Otros">Otros</option>
+      </select>
       <label>Descripción</label>
       <input type="text" id="editDescripcion" required>
       <div style="margin-top:10px;">
@@ -116,7 +163,11 @@
   Cerrar Sesión
 </button>
 
-
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="opfs.js"></script>
+<script src="database.js"></script>
 <script src="gastos.js"></script>
 </body>
 </html>
